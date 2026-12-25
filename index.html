@@ -1280,7 +1280,7 @@
     const CONFIG = {
       recipientName: 'Madeleine',
       senderName: 'Jeyson',
-      audioFile: './musica.mp3',
+      audioFile: 'https://raw.githubusercontent.com/Jeyson-hub/mi-musica/main/Robert%20Gromotka%20-%20Little%20Life.mp3',
       audioVolume: 0.52,
       audioFadeMs: 3000,
 
@@ -1429,7 +1429,7 @@
        ========================================================================= */
     const state = {
       entered: false,
-      scene: 'home',       // 'home' | 'tree' | 'letter'
+      scene: 'home',        // 'home' | 'tree' | 'letter'
       letterView: 'sealed', // 'sealed' | 'reading' | 'bouquet'
       patternIndex: 0,
       patternNames: ['Respiro cálido', 'Titileo escalonado', 'Cascada suave'],
@@ -1457,10 +1457,20 @@
     }
 
     /* =========================================================================
-       AUDIO LOCAL (./musica.mp3) CON FADE-IN DE 3s Y FALLO SILENCIOSO
+       AUDIO (SOPORTA ENLACES DE GITHUB Y ARCHIVOS LOCALES) + FADE-IN 3s
        ========================================================================= */
+    function resolveAudioUrl(url) {
+      if (!url) return '';
+      return url
+        .trim()
+        .replace(
+          /^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i,
+          'https://raw.githubusercontent.com/$1/$2/$3'
+        );
+    }
+
     const bgAudio = new Audio();
-    bgAudio.src = CONFIG.audioFile;
+    bgAudio.src = resolveAudioUrl(CONFIG.audioFile);
     bgAudio.loop = true;
     bgAudio.preload = 'auto';
     bgAudio.volume = 0;
@@ -1499,6 +1509,7 @@
     function startAudioWithFadeIn() {
       if (!state.audioAvailable || state.audioMuted) return;
       try {
+        bgAudio.muted = false;
         bgAudio.volume = 0;
         const p = bgAudio.play();
         if (p && typeof p.then === 'function') {
@@ -1511,6 +1522,7 @@
 
     audioToggle.addEventListener('click', () => {
       state.audioMuted = !state.audioMuted;
+      bgAudio.muted = state.audioMuted;
       updateAudioUI();
       if (!state.audioAvailable) return;
       if (state.audioMuted) {
@@ -2664,7 +2676,6 @@
 
       const group = new THREE.Group();
       group.position.set(x, posSpec.y, z);
-      // Orientar el frente de la caja hacia afuera para que la tapa se abra hacia atrás al verla de frente
       group.rotation.y = Math.atan2(x, z);
 
       const boxMat = new THREE.MeshStandardMaterial({
@@ -2683,14 +2694,12 @@
         metalness: 0.78
       });
 
-      // Cuerpo de la caja + listón en cruz
       const bodyMesh = new THREE.Mesh(boxBodyGeo, boxMat);
       bodyMesh.userData.wishIndex = idx;
       group.add(bodyMesh);
       group.add(new THREE.Mesh(boxRibbonXGeo, ribbonMat));
       group.add(new THREE.Mesh(boxRibbonZGeo, ribbonMat));
 
-      // Interior cálido brillante que resplandece cuando se abre la tapa
       const innerGlow = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: warmGlowTex,
@@ -2705,7 +2714,6 @@
       innerGlow.scale.set(0.65, 0.65, 1);
       group.add(innerGlow);
 
-      // Pivote de la tapa (bisagra en el borde superior trasero z = -0.20)
       const lidPivot = new THREE.Group();
       lidPivot.position.set(0, 0.15, -0.20);
       group.add(lidPivot);
@@ -2720,7 +2728,6 @@
       lidHolder.add(new THREE.Mesh(lidRibbonXGeo, ribbonMat));
       lidHolder.add(new THREE.Mesh(lidRibbonZGeo, ribbonMat));
 
-      // Moño / lazo esculpido sobre la tapa
       const bowGroup = new THREE.Group();
       bowGroup.position.set(0, 0.068, 0);
       const loopL = new THREE.Mesh(bowLoopGeo, ribbonMat);
@@ -2749,7 +2756,6 @@
 
       lidHolder.add(bowGroup);
 
-      // Halo pulsante para indicar claramente que es interactiva
       const halo = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: wishRingHaloTex,
@@ -2763,7 +2769,6 @@
       halo.scale.set(1.38, 1.38, 1);
       group.add(halo);
 
-      // Volumen táctil invisible ampliado para respaldo Raycaster 3D
       const hitMesh = new THREE.Mesh(hitSphereGeo, invisibleHitMat);
       hitMesh.userData.wishIndex = idx;
       group.add(hitMesh);
@@ -2792,7 +2797,6 @@
     bouquetGroup.add(bouquetKeyLight, bouquetRimLight);
     scene.add(bouquetGroup);
 
-    // Resplandor cálido detrás del ramo
     const bouquetBackGlow = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: warmGlowTex,
@@ -2807,7 +2811,6 @@
     bouquetBackGlow.scale.set(5.4, 5.4, 1);
     bouquetGroup.add(bouquetBackGlow);
 
-    // Geometría esculpida de pétalo dorado de girasol con degradado ámbar -> amarillo brillante
     function createSunflowerPetalGeometry(length = 0.42, width = 0.115) {
       const shape = new THREE.Shape();
       shape.moveTo(0, 0);
@@ -2825,7 +2828,6 @@
         const x = pos.getX(i);
         const y = pos.getY(i);
         const t = THREE.MathUtils.clamp(y / length, 0, 1);
-        // Curvatura natural en copa y ligera caída en la punta
         const cup = (x * x) * 1.65;
         const arch = Math.sin(t * Math.PI) * 0.055 - t * t * 0.045;
         pos.setZ(i, arch + cup);
@@ -2840,7 +2842,6 @@
       return g;
     }
 
-    // Construye una cabeza detallada de girasol (doble corona de pétalos + centro en relieve + cáliz)
     const sunflowerOuterPetalGeo = createSunflowerPetalGeometry(0.43, 0.112);
     const sunflowerInnerPetalGeo = createSunflowerPetalGeometry(0.35, 0.098);
     const sunflowerPetalMat = new THREE.MeshStandardMaterial({
@@ -2852,7 +2853,6 @@
       side: THREE.DoubleSide
     });
 
-    // Centro oscuro con relieve (semillas dispuestas en espiral de Fibonacci combinadas en 1 geometría)
     function createSunflowerCenterGeometry() {
       const parts = [];
       const baseDome = new THREE.SphereGeometry(0.285, 20, 14);
@@ -2866,7 +2866,6 @@
       baseDome.setAttribute('color', new THREE.BufferAttribute(bCol, 3));
       parts.push(baseDome);
 
-      // 62 semillas en espiral áurea con ligero relieve y anillo exterior de polen dorado
       const seedGeoTemplate = new THREE.IcosahedronGeometry(0.028, 0);
       const seedInnerCol = new THREE.Color('#3b2010');
       const seedMidCol = new THREE.Color('#5a3217');
@@ -2917,11 +2916,8 @@
 
     function createSunflowerHead() {
       const head = new THREE.Group();
-
-      // Centro oscuro con relieve
       head.add(new THREE.Mesh(sunflowerCenterGeo, sunflowerCenterMat));
 
-      // Corona exterior (18 pétalos)
       const outerCount = 18;
       for (let i = 0; i < outerCount; i++) {
         const angle = (i / outerCount) * Math.PI * 2;
@@ -2934,7 +2930,6 @@
         head.add(pPivot);
       }
 
-      // Corona interior escalonada (16 pétalos)
       const innerCount = 16;
       for (let i = 0; i < innerCount; i++) {
         const angle = ((i + 0.5) / innerCount) * Math.PI * 2;
@@ -2947,7 +2942,6 @@
         head.add(pPivot);
       }
 
-      // Cáliz verde posterior
       const calyxCup = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), sepalMat);
       calyxCup.scale.set(1, 1, 0.55);
       calyxCup.position.z = -0.075;
@@ -2967,14 +2961,13 @@
       return head;
     }
 
-    // 5 Girasoles a distintas alturas y ángulos (central más alto + abanico armonioso)
     const stemMat = new THREE.MeshStandardMaterial({ color: 0x2c693f, roughness: 0.72 });
     const SUNFLOWER_SPECS = [
-      { pos: [0.00, 1.24,  0.04], rot: [-0.14,  0.00,  0.00], scale: 1.06 }, // Central alto
-      { pos: [-0.74, 0.88, -0.10], rot: [-0.16, -0.32,  0.34], scale: 0.92 }, // Izquierdo alto
-      { pos: [ 0.76, 0.84, -0.08], rot: [-0.16,  0.32, -0.36], scale: 0.90 }, // Derecho alto
-      { pos: [-0.48, 0.44,  0.38], rot: [-0.30, -0.22,  0.24], scale: 0.84 }, // Frontal izquierdo
-      { pos: [ 0.50, 0.42,  0.36], rot: [-0.30,  0.22, -0.26], scale: 0.84 }  // Frontal derecho
+      { pos: [0.00, 1.24,  0.04], rot: [-0.14,  0.00,  0.00], scale: 1.06 },
+      { pos: [-0.74, 0.88, -0.10], rot: [-0.16, -0.32,  0.34], scale: 0.92 },
+      { pos: [ 0.76, 0.84, -0.08], rot: [-0.16,  0.32, -0.36], scale: 0.90 },
+      { pos: [-0.48, 0.44,  0.38], rot: [-0.30, -0.22,  0.24], scale: 0.84 },
+      { pos: [ 0.50, 0.42,  0.36], rot: [-0.30,  0.22, -0.26], scale: 0.84 }
     ];
 
     SUNFLOWER_SPECS.forEach((spec, idx) => {
@@ -2984,7 +2977,6 @@
       flower.scale.setScalar(spec.scale);
       bouquetGroup.add(flower);
 
-      // Tallo orgánico que desciende hasta el atado del ramo
       const pTop = new THREE.Vector3(spec.pos[0], spec.pos[1] - 0.1, spec.pos[2] - 0.08);
       const pMid = new THREE.Vector3(spec.pos[0] * 0.42, -0.25, spec.pos[2] * 0.35);
       const pWaist = new THREE.Vector3((idx - 2) * 0.04, -0.95, (idx % 2 === 0 ? 0.03 : -0.03));
@@ -2993,7 +2985,7 @@
       bouquetGroup.add(new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 20, 0.034, 7, false), stemMat));
     });
 
-    // Follaje de Eucalipto (8 ramas arqueadas con pares de hojas verde-plateado)
+    // Follaje de Eucalipto
     const eucStemMat = new THREE.MeshStandardMaterial({ color: 0x3f6e60, roughness: 0.72 });
     const eucLeafMat = new THREE.MeshStandardMaterial({
       color: 0x6ea898,
@@ -3024,7 +3016,6 @@
       ]);
       bouquetGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.015, 5, false), eucStemMat));
 
-      // Hojas redondeadas alternadas a lo largo de la rama
       const leafPairs = 6;
       for (let k = 1; k <= leafPairs; k++) {
         const u = 0.28 + (k / leafPairs) * 0.7;
@@ -3044,7 +3035,7 @@
       }
     });
 
-    // Pequeños acentos blanco-crema (gypsophila / nube floral) para contraste y ligereza
+    // Pequeños acentos blanco-crema
     const babyBreathStemMat = new THREE.MeshStandardMaterial({ color: 0x56876a, roughness: 0.72 });
     const floretGeo = new THREE.SphereGeometry(0.036, 8, 8);
     const floretMat = new THREE.MeshStandardMaterial({
@@ -3120,16 +3111,14 @@
       metalness: 0.88
     });
 
-    // Hojas traseras en abanico con borde dorado
     function createPaperSheet(topW, botW, height, bendZ, mat) {
       const geo = new THREE.PlaneGeometry(1, height, 10, 6);
       const pos = geo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
-        const u = pos.getX(i); // -0.5 .. 0.5
-        const v = (pos.getY(i) + height * 0.5) / height; // 0 .. 1
+        const u = pos.getX(i);
+        const v = (pos.getY(i) + height * 0.5) / height;
         const w = THREE.MathUtils.lerp(botW, topW, Math.pow(v, 0.85));
         pos.setX(i, u * w);
-        // Curvatura envolvente suave
         const curveZ = -Math.pow(Math.abs(u) * 2, 2) * bendZ * (0.35 + v * 0.65);
         pos.setZ(i, curveZ);
       }
@@ -3138,7 +3127,6 @@
       const sheetGroup = new THREE.Group();
       sheetGroup.add(new THREE.Mesh(geo, mat));
 
-      // Borde dorado fino en el filo superior del papel
       const trimPts = [];
       for (let k = 0; k <= 12; k++) {
         const u = k / 12 - 0.5;
@@ -3164,12 +3152,10 @@
     backWrapRight.rotation.set(-0.12, -0.26, -0.24);
     bouquetGroup.add(backWrapRight);
 
-    // Cono frontal envolviendo la base del ramo
     const frontConeGeo = new THREE.CylinderGeometry(0.84, 0.25, 1.38, 24, 4, true);
     const fPos = frontConeGeo.attributes.position;
     for (let i = 0; i < fPos.count; i++) {
-      const vx = fPos.getX(i), vy = fPos.getY(i), vz = fPos.getZ(i);
-      // Escote en V suave en la parte delantera del papel
+      const vy = fPos.getY(i), vz = fPos.getZ(i);
       if (vy > 0.15 && vz > 0) {
         const frontFactor = THREE.MathUtils.clamp(vz / 0.85, 0, 1);
         fPos.setY(i, vy - frontFactor * 0.34);
@@ -3180,7 +3166,6 @@
     frontCone.position.set(0, -0.38, 0.02);
     bouquetGroup.add(frontCone);
 
-    // Borde dorado siguiendo el contorno del cono frontal
     const frontRimPts = [];
     for (let i = 0; i <= 28; i++) {
       const a = (i / 28) * Math.PI * 2;
@@ -3192,7 +3177,6 @@
     const frontRimCurve = new THREE.CatmullRomCurve3(frontRimPts, true);
     bouquetGroup.add(new THREE.Mesh(new THREE.TubeGeometry(frontRimCurve, 44, 0.014, 6, true), goldTrimMat));
 
-    // Falda inferior del envoltorio bajo el listón
     const lowerSkirt = new THREE.Mesh(
       new THREE.CylinderGeometry(0.24, 0.36, 0.48, 18, 1, true),
       kraftMat
@@ -3200,7 +3184,6 @@
     lowerSkirt.position.set(0, -1.24, 0.01);
     bouquetGroup.add(lowerSkirt);
 
-    // Listón con moño sujetando los tallos
     const bouquetRibbonMat = new THREE.MeshStandardMaterial({
       color: 0xe8b44c,
       emissive: 0x7d4e0d,
@@ -3564,7 +3547,6 @@
       const localX = clientX - rect.left;
       const localY = clientY - rect.top;
 
-      // 1) Proyección 2D en pantalla con margen generoso (54px)
       let bestIdx = -1;
       let bestDistPx = 54;
       let bestDepth = Infinity;
@@ -3589,7 +3571,6 @@
 
       if (bestIdx !== -1) return bestIdx;
 
-      // 2) Respaldo Raycaster 3D
       const ndc = new THREE.Vector2(
         (localX / rect.width) * 2 - 1,
         -(localY / rect.height) * 2 + 1
@@ -3746,17 +3727,14 @@
           const isDiscovered = state.discoveredWishes.has(i);
           const pulse = Math.sin(elapsed * 2.7 + i * 0.9) * 0.5 + 0.5;
 
-          // Apertura y cierre suave de la tapa
           const targetOpen = isSelected ? 1 : 0;
           g.openAmount += (targetOpen - g.openAmount) * openLerp;
           g.lidPivot.rotation.x = -g.openAmount * 1.18;
 
-          // Resplandor cálido saliendo del interior al abrirse
           g.innerGlow.material.opacity = g.openAmount * (0.82 + pulse * 0.18);
           const innerScale = 0.5 + g.openAmount * 0.75;
           g.innerGlow.scale.set(innerScale, innerScale, 1);
 
-          // Escala y halo pulsante para facilitar la visibilidad táctil
           const boxScale = 1 + g.openAmount * 0.14;
           g.group.scale.setScalar(boxScale);
           const haloBase = isSelected ? 1.85 : isDiscovered ? 1.38 : 1.28;
